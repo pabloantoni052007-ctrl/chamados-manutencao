@@ -38,9 +38,7 @@ public class SalaService {
         return SalaResponse.from(buscarEntidade(id));
     }
 
-    /** Usado também pelo ReservaService para obter a sala persistida. */
-    @Transactional(readOnly = true)
-    public Sala buscarEntidade(Long id) {
+    private Sala buscarEntidade(Long id) {
         return salaRepository.findById(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Sala não encontrada: id " + id));
     }
