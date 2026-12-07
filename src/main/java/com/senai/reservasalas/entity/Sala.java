@@ -5,7 +5,11 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
+
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "sala")
@@ -26,6 +30,10 @@ public class Sala {
 
     @Column(nullable = false)
     private Boolean ativa;
+
+    // Lado inverso do relacionamento (uma sala possui várias reservas); não é exposto pela API
+    @OneToMany(mappedBy = "sala")
+    private List<Reserva> reservas = new ArrayList<>();
 
     protected Sala() {
     }
