@@ -1,0 +1,154 @@
+### Cenarios de teste da API chamados-manutencao
+### Extensao REST Client do VS Code: clique em "Send Request" acima de cada requisicao.
+### Execute na ordem, com o banco vazio. Os ids sao capturados das respostas (# @name),
+### entao a sequencia funciona mesmo que o banco ja tenha registros.
+
+@baseUrl = http://localhost:8080
+
+### 1. Listar categorias com o banco vazio -> 200 []
+GET {{baseUrl}}/categorias
+
+### 2. Listar chamados com o banco vazio -> 200 []
+GET {{baseUrl}}/chamados
+
+### 3. Cadastrar categoria valida -> 201
+# @name categoriaEletrica
+POST {{baseUrl}}/categorias
+Content-Type: application/json
+
+{
+  "nome": "Elétrica",
+  "descricao": "Tomadas, lâmpadas, disjuntores e fiação"
+}
+
+### 4. Cadastrar segunda categoria valida (sem descricao, que e opcional) -> 201
+# @name categoriaHidraulica
+POST {{baseUrl}}/categorias
+Content-Type: application/json
+
+{
+  "nome": "Hidráulica"
+}
+
+### 5. Cadastrar categoria sem nome -> 400 (campos.nome)
+POST {{baseUrl}}/categorias
+Content-Type: application/json
+
+{
+  "descricao": "Categoria sem nome"
+}
+
+### 6. Listar categorias -> 200 (ordenadas por id)
+GET {{baseUrl}}/categorias
+
+### 7. Cadastrar chamado valido -> 201 (status ABERTO e dataAbertura preenchidos pela API)
+# @name chamadoValido
+POST {{baseUrl}}/chamados
+Content-Type: application/json
+
+{
+  "titulo": "Lâmpada queimada",
+  "descricao": "A lâmpada do fundo da sala não acende",
+  "local": "Sala 12 - Bloco B",
+  "prioridade": "MEDIA",
+  "categoriaId": {{categoriaEletrica.response.body.$.id}}
+}
+
+### 8. Cadastrar chamado sem os campos obrigatorios -> 400 (titulo, local, prioridade, categoriaId)
+POST {{baseUrl}}/chamados
+Content-Type: application/json
+
+{
+  "descricao": "Faltou tudo que é obrigatório"
+}
+
+### 9. Cadastrar chamado com categoria inexistente -> 404
+POST {{baseUrl}}/chamados
+Content-Type: application/json
+
+{
+  "titulo": "Vazamento na pia",
+  "local": "Banheiro masculino - Bloco A",
+  "prioridade": "ALTA",
+  "categoriaId": 9999
+}
+
+### 10. Cadastrar chamado com prioridade invalida "URGENTE" -> 400
+POST {{baseUrl}}/chamados
+Content-Type: application/json
+
+{
+  "titulo": "Vazamento na pia",
+  "local": "Banheiro masculino - Bloco A",
+  "prioridade": "URGENTE",
+  "categoriaId": {{categoriaHidraulica.response.body.$.id}}
+}
+
+### 11. Listar chamados -> 200 (ordenados por id)
+GET {{baseUrl}}/chamados
+
+### 12. Buscar chamado existente -> 200
+GET {{baseUrl}}/chamados/{{chamadoValido.response.body.$.id}}
+
+### 13. Buscar chamado inexistente -> 404
+GET {{baseUrl}}/chamados/9999
+
+### 14. Atualizar chamado -> 200 (id e dataAbertura iguais aos do cenario 7; demais campos alterados)
+PUT {{baseUrl}}/chamados/{{chamadoValido.response.body.$.id}}
+Content-Type: application/json
+
+{
+  "titulo": "Lâmpada queimada (troca agendada)",
+  "descricao": "Técnico vai trocar a lâmpada amanhã",
+  "local": "Sala 12 - Bloco B",
+  "prioridade": "ALTA",
+  "categoriaId": {{categoriaHidraulica.response.body.$.id}},
+  "status": "EM_ATENDIMENTO"
+}
+
+### 15. Atualizar chamado com categoria inexistente -> 404
+PUT {{baseUrl}}/chamados/{{chamadoValido.response.body.$.id}}
+Content-Type: application/json
+
+{
+  "titulo": "Lâmpada queimada",
+  "local": "Sala 12 - Bloco B",
+  "prioridade": "ALTA",
+  "categoriaId": 9999,
+  "status": "CONCLUIDO"
+}
+
+### 16. Atualizar chamado inexistente -> 404
+PUT {{baseUrl}}/chamados/9999
+Content-Type: application/json
+
+{
+  "titulo": "Chamado que não existe",
+  "local": "Lugar nenhum",
+  "prioridade": "BAIXA",
+  "categoriaId": {{categoriaEletrica.response.body.$.id}},
+  "status": "CONCLUIDO"
+}
+
+### 17. Excluir chamado -> 204 (sem corpo)
+DELETE {{baseUrl}}/chamados/{{chamadoValido.response.body.$.id}}
+
+### 18. Excluir o mesmo chamado de novo -> 404
+DELETE {{baseUrl}}/chamados/{{chamadoValido.response.body.$.id}}
+
+### --- Cenarios extras de robustez (nenhum deve resultar em 500) ---
+
+### 19. Id nao numerico -> 400
+GET {{baseUrl}}/chamados/abc
+
+### 20. JSON malformado -> 400
+POST {{baseUrl}}/categorias
+Content-Type: application/json
+
+{ "nome": "Sem fechar
+
+### 21. Metodo nao suportado na rota -> 405
+DELETE {{baseUrl}}/categorias
+
+### 22. Rota inexistente -> 404
+GET {{baseUrl}}/rota-que-nao-existe
